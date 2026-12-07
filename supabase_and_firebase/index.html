@@ -5,20 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Вход и Регистрация</title>
     
-    <!-- 1. Подключаем библиотеку Supabase -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     
-    <!-- 2. Стили (CSS) -->
     <style>
         :root {
-            --primary-color: #3ECF8E; /* Зеленый Supabase */
+            --primary-color: #3ECF8E;
             --primary-hover: #36b37e;
             --bg-color: #f4f7f6;
             --text-color: #333;
             --border-color: #ddd;
             --danger-color: #e74c3c;
-            --github-color: #24292e; /* Темный GitHub */
+            --github-color: #24292e;
             --github-hover: #1b1f23;
+            --google-color: #ffffff;
+            --google-hover: #f1f1f1;
+            --google-border: #dadce0;
+            --google-text: #3c4043;
         }
 
         * {
@@ -123,11 +125,28 @@
             justify-content: center;
             align-items: center;
             gap: 10px;
-            margin-bottom: 0; /* Убираем отступ снизу для кнопки GitHub */
+            margin-bottom: 10px; /* Добавил отступ, так как появилась вторая кнопка */
         }
 
         .btn-github:hover {
             background-color: var(--github-hover);
+        }
+
+        /* Стили для кнопки Google */
+        .btn-google {
+            background-color: var(--google-color);
+            color: var(--google-text);
+            border: 1px solid var(--google-border);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 0;
+        }
+
+        .btn-google:hover {
+            background-color: var(--google-hover);
+            box-shadow: 0 1px 2px rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15);
         }
 
         .divider {
@@ -199,6 +218,19 @@
             Войти через GitHub
         </button>
 
+        <!-- НОВАЯ КНОПКА: Вход через Google -->
+        <button class="btn-google" onclick="signInWithGoogle()">
+            <svg height="20" viewBox="0 0 24 24" width="20" xmlns="http://www.w3.org/2000/svg">
+                <g transform="matrix(1, 0, 0, 1, 27.009001, -39.238998)">
+                    <path fill="#4285F4" d="M -3.264 51.509 C -3.264 50.719 -3.334 49.969 -3.454 49.239 L -14.754 49.239 L -14.754 53.749 L -8.284 53.749 C -8.574 55.229 -9.424 56.479 -10.684 57.329 L -10.684 60.329 L -6.824 60.329 C -4.564 58.239 -3.264 55.159 -3.264 51.509 Z"/>
+                    <path fill="#34A853" d="M -14.754 63.239 C -11.514 63.239 -8.804 62.159 -6.824 60.329 L -10.684 57.329 C -11.764 58.049 -13.134 58.489 -14.754 58.489 C -17.884 58.489 -20.534 56.379 -21.484 53.529 L -25.464 53.529 L -25.464 56.619 C -23.494 60.539 -19.444 63.239 -14.754 63.239 Z"/>
+                    <path fill="#FBBC05" d="M -21.484 53.529 C -21.734 52.809 -21.864 52.039 -21.864 51.239 C -21.864 50.439 -21.724 49.669 -21.484 48.949 L -21.484 45.859 L -25.464 45.859 C -26.284 47.479 -26.754 49.299 -26.754 51.239 C -26.754 53.179 -26.284 54.999 -25.464 56.619 L -21.484 53.529 Z"/>
+                    <path fill="#EA4335" d="M -14.754 43.989 C -12.984 43.989 -11.404 44.599 -10.154 45.789 L -6.734 42.369 C -8.804 40.429 -11.514 39.239 -14.754 39.239 C -19.444 39.239 -23.494 41.939 -25.464 45.859 L -21.484 48.949 C -20.534 46.099 -17.884 43.989 -14.754 43.989 Z"/>
+                </g>
+            </svg>
+            Войти через Google
+        </button>
+
         <div class="divider">или</div>
 
         <h2>Вход</h2>
@@ -249,8 +281,7 @@
 
     function updateUI(user) {
         if (user) {
-            // Берем email или имя пользователя из метаданных (для GitHub)
-            const displayName = user.email || (user.user_metadata && user.user_metadata.user_name) || 'Пользователь';
+            const displayName = user.email || (user.user_metadata && user.user_metadata.user_name) || (user.user_metadata && user.user_metadata.full_name) || 'Пользователь';
             statusText.innerHTML = `Вы вошли как <span>${displayName}</span>`;
             authView.classList.add('hidden');
             loggedInView.classList.remove('hidden');
@@ -270,13 +301,27 @@
         const { data, error } = await supabaseClient.auth.signInWithOAuth({
             provider: 'github',
             options: {
-                // После входа GitHub вернет пользователя на эту же страницу
                 redirectTo: window.location.origin + window.location.pathname 
             }
         });
 
         if (error) {
             showMessage(authMessage, 'Ошибка входа через GitHub: ' + error.message, true);
+        }
+    }
+
+    // Вход через Google (НОВАЯ ФУНКЦИЯ)
+    async function signInWithGoogle() {
+        clearMessage(authMessage);
+        const { data, error } = await supabaseClient.auth.signInWithOAuth({
+            provider: 'google',
+            options: {
+                redirectTo: window.location.origin + window.location.pathname 
+            }
+        });
+
+        if (error) {
+            showMessage(authMessage, 'Ошибка входа через Google: ' + error.message, true);
         }
     }
 
@@ -333,7 +378,6 @@
             showMessage(authMessage, 'Ошибка регистрации: ' + error.message, true);
         } else {
             showMessage(authMessage, 'Успешно! Проверьте почту для подтверждения.', false);
-            // Если в настройках Supabase отключено подтверждение почты, пользователь войдет сразу
             if (data.session) {
                 updateUI(data.user);
             }
@@ -357,7 +401,6 @@
         
         if (!user) return;
 
-        // Ищем данные в таблице users по ID текущего пользователя
         const { data, error } = await supabaseClient
             .from('users')
             .select('*')
@@ -368,7 +411,6 @@
             showMessage(dataMessage, 'Данные в таблице не найдены (или ошибка RLS).', true);
             console.error(error);
         } else {
-            // Выводим полученные данные в виде строки JSON
             showMessage(dataMessage, `Данные: ${JSON.stringify(data)}`, false);
         }
     }
