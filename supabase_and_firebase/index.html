@@ -5,8 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Вход и Регистрация</title>
     
+    <!-- 1. Подключаем библиотеку Supabase -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     
+    <!-- 2. Стили (CSS) -->
     <style>
         :root {
             --primary-color: #3ECF8E;
@@ -125,7 +127,7 @@
             justify-content: center;
             align-items: center;
             gap: 10px;
-            margin-bottom: 10px; /* Добавил отступ, так как появилась вторая кнопка */
+            margin-bottom: 10px;
         }
 
         .btn-github:hover {
@@ -218,7 +220,7 @@
             Войти через GitHub
         </button>
 
-        <!-- НОВАЯ КНОПКА: Вход через Google -->
+        <!-- Кнопка входа через Google -->
         <button class="btn-google" onclick="signInWithGoogle()">
             <svg height="20" viewBox="0 0 24 24" width="20" xmlns="http://www.w3.org/2000/svg">
                 <g transform="matrix(1, 0, 0, 1, 27.009001, -39.238998)">
@@ -256,19 +258,16 @@
 </div>
 
 <script>
-    // --- ИНИЦИАЛИЗАЦИЯ ---
     const SUPABASE_URL = "https://lzvafutsflrtrjgbudsf.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_jpbsrMKWzL7FR-FkeRzOjg_ElIDrHZj";
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    // --- ЭЛЕМЕНТЫ ИНТЕРФЕЙСА ---
     const authView = document.getElementById('auth-view');
     const loggedInView = document.getElementById('logged-in-view');
     const statusText = document.getElementById('status-text');
     const authMessage = document.getElementById('auth-message');
     const dataMessage = document.getElementById('data-message');
 
-    // --- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
     function showMessage(element, text, isError = false) {
         element.textContent = text;
         element.className = 'message ' + (isError ? 'error' : 'success');
@@ -293,8 +292,6 @@
         }
     }
 
-    // --- ЛОГИКА АВТОРИЗАЦИИ ---
-
     // Вход через GitHub
     async function signInWithGitHub() {
         clearMessage(authMessage);
@@ -310,7 +307,7 @@
         }
     }
 
-    // Вход через Google (НОВАЯ ФУНКЦИЯ)
+    // Вход через Google
     async function signInWithGoogle() {
         clearMessage(authMessage);
         const { data, error } = await supabaseClient.auth.signInWithOAuth({
@@ -391,8 +388,6 @@
         showMessage(authMessage, 'Вы вышли из системы.', false);
     }
 
-    // --- РАБОТА С БАЗОЙ ДАННЫХ ---
-
     async function loadUserData() {
         clearMessage(dataMessage);
         showMessage(dataMessage, 'Загрузка...', false);
@@ -405,17 +400,20 @@
             .from('users')
             .select('*')
             .eq('id', user.id) 
-            .single();
+            .maybeSingle(); 
 
         if (error) {
-            showMessage(dataMessage, 'Данные в таблице не найдены (или ошибка RLS).', true);
+            showMessage(dataMessage, 'Ошибка запроса к БД: ' + error.message, true);
             console.error(error);
+        } else if (!data) {
+            // Данных нет, но это не ошибка
+            showMessage(dataMessage, 'Запись не найдена. Возможно, вы новый пользователь.', false);
         } else {
+            // Данные найдены
             showMessage(dataMessage, `Данные: ${JSON.stringify(data)}`, false);
         }
     }
 
-    // --- ЗАПУСК ---
     checkSession();
 </script>
 
