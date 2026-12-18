@@ -319,6 +319,9 @@
     <!-- Действия после входа и таблица БД -->
     <div id="logged-actions">
       <button class="btn btn-primary" id="load-users-btn" type="button">Показать таблицу пользователей</button>
+      <button class="btn btn-google" id="push-btn" type="button">Включить Push-уведомления</button>
+      <div id="push-status" style="font-size:0.8rem; color:#64748b; word-break:break-all; text-align:center;"></div>
+
       <div id="users-table-container"></div>
       <button class="btn btn-danger" id="logout-btn" type="button">Выйти из аккаунта</button>
     </div>
@@ -345,6 +348,13 @@
       get
     } = await import(fbBase + "firebase-database.js");
 
+    const {
+      getMessaging,
+      getToken,
+      onMessage
+    } = await import(fbBase + "firebase-messaging.js");
+
+
     // Ваша конфигурация + ссылка на Realtime Database
     const firebaseConfig = {
       apiKey: "AIzaSyC0PYDeNP9mfL8DB_AYvTOSZjVJzRCkPEs",
@@ -359,6 +369,48 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getDatabase(app);
+
+        const messaging = getMessaging(app);
+    const pushBtn = document.getElementById("push-btn");
+    const pushStatus = document.getElementById("push-status");
+    const VAPID_KEY = "BCJiocVkZVwKsG8BUGPksi_qyEzxZidiQG14MNI2ojf3yQUoH1_7IhnqjcuvuT-J7mte6VHYvZzLM1iAvcm3e9M";
+
+    pushBtn.addEventListener("click", async () => {
+      try {
+        const permission = await Notification.requestPermission();
+        if (permission !== "granted") {
+          pushStatus.textContent = "Вы запретили уведомления в браузере.";
+          return;
+        }
+
+        // Регистрируем Service Worker из текущей папки
+        const swUrl = new URL("firebase-messaging-sw.js", window.location.href).href;
+        const registration = await navigator.serviceWorker.register(swUrl);
+
+        const fcmToken = await getToken(messaging, {
+          vapidKey: VAPID_KEY,
+          serviceWorkerRegistration: registration
+        });
+
+        if (fcmToken) {
+          pushStatus.innerHTML = `<strong>Уведомления включены!</strong><br>Токен устройства:<br>${fcmToken}`;
+          // Сохраняем токен в Realtime Database текущего пользователя
+          if (auth.currentUser) {
+            await set(ref(db, "users/" + auth.currentUser.uid + "/fcmToken"), fcmToken);
+          }
+        }
+      } catch (err) {
+        pushStatus.textContent = "Ошибка Push: " + err.message;
+      }
+    });
+
+    // Показ уведомления, когда вкладка сайта открыта на экране
+    onMessage(messaging, (payload) => {
+      const title = payload.notification?.title || "Уведомление";
+      const body = payload.notification?.body || "";
+      alert(`${title}\n${body}`);
+    });
+
 
     const googleProvider = new GoogleAuthProvider();
     const githubProvider = new GithubAuthProvider();
