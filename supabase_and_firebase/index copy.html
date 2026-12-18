@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Firebase Auth</title>
+  <title>Firebase Auth + Realtime DB</title>
   <style>
     :root {
       --bg1: #0f172a;
@@ -38,7 +38,7 @@
 
     .app {
       width: 100%;
-      max-width: 440px;
+      max-width: 520px;
       background: var(--card);
       border-radius: var(--radius);
       box-shadow: var(--shadow);
@@ -223,8 +223,38 @@
 
     #auth-section.hidden { display: none; }
 
-    #logout-btn { display: none; width: 100%; margin-top: 18px; }
-    #logout-btn.show { display: block; }
+    #logged-actions {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    #logged-actions.show { display: flex; }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 12px;
+    }
+
+    .users-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      text-align: left;
+    }
+
+    .users-table th,
+    .users-table td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      word-break: break-word;
+    }
+
+    .users-table th {
+      background: #f1f5f9;
+      font-weight: 600;
+    }
 
     @media (max-width: 480px) {
       .app { padding: 24px 18px; }
@@ -232,6 +262,7 @@
     }
   </style>
 </head>
+
 <body>
   <main class="app">
     <h1>Авторизация</h1>
@@ -285,12 +316,18 @@
       </div>
     </section>
 
-    <button class="btn btn-danger" id="logout-btn" type="button">Выйти из аккаунта</button>
+    <!-- Действия после входа и таблица БД -->
+    <div id="logged-actions">
+      <button class="btn btn-primary" id="load-users-btn" type="button">Показать таблицу пользователей</button>
+      <div id="users-table-container"></div>
+      <button class="btn btn-danger" id="logout-btn" type="button">Выйти из аккаунта</button>
+    </div>
   </main>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-    import {
+    const fbBase = "https://" + "www.gstatic" + ".com/firebasejs/13.4.0/";
+    const { initializeApp } = await import(fbBase + "firebase-app.js");
+    const {
       getAuth,
       signInWithPopup,
       GoogleAuthProvider,
@@ -300,12 +337,19 @@
       updateProfile,
       signOut,
       onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+    } = await import(fbBase + "firebase-auth.js");
+    const {
+      getDatabase,
+      ref,
+      set,
+      get
+    } = await import(fbBase + "firebase-database.js");
 
-    // Ваша конфигурация
+    // Ваша конфигурация + ссылка на Realtime Database
     const firebaseConfig = {
       apiKey: "AIzaSyC0PYDeNP9mfL8DB_AYvTOSZjVJzRCkPEs",
       authDomain: "rpm-s-1d227.firebaseapp.com",
+      databaseURL: "https://" + "rpm-s-1d227-default-rtdb.firebaseio" + ".com",
       projectId: "rpm-s-1d227",
       storageBucket: "rpm-s-1d227.firebasestorage.app",
       messagingSenderId: "917641301693",
@@ -314,16 +358,19 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
+    const db = getDatabase(app);
 
     const googleProvider = new GoogleAuthProvider();
     const githubProvider = new GithubAuthProvider();
 
-    // Элементы
     const googleBtn = document.getElementById("google-login");
     const githubBtn = document.getElementById("github-login");
     const logoutBtn = document.getElementById("logout-btn");
+    const loadUsersBtn = document.getElementById("load-users-btn");
+    const usersTableContainer = document.getElementById("users-table-container");
     const userInfoDiv = document.getElementById("user-info");
     const authSection = document.getElementById("auth-section");
+    const loggedActions = document.getElementById("logged-actions");
     const authMessage = document.getElementById("auth-message");
 
     const tabLogin = document.getElementById("tab-login");
@@ -331,7 +378,6 @@
     const loginForm = document.getElementById("login-form");
     const registerForm = document.getElementById("register-form");
 
-    // Переключение вкладок
     function setTab(mode) {
       const isLogin = mode === "login";
       tabLogin.classList.toggle("active", isLogin);
@@ -356,7 +402,6 @@
       authMessage.classList.remove("ok");
     }
 
-    // Человекочитаемые ошибки Firebase
     function humanError(error) {
       const code = error?.code || "";
       const map = {
@@ -375,13 +420,66 @@
       return map[code] || (error?.message || "Произошла ошибка. Попробуйте ещё раз.");
     }
 
-    // Состояние авторизации
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "'"
+      }[ch]));
+    }
+
+    // Сохранение пользователя в Realtime Database (ветка users/{uid})
+    async function saveUserToDb(user) {
+      if (!user) return;
+      const name = user.displayName || (user.email ? user.email.split("@")[0] : "Пользователь");
+      await set(ref(db, "users/" + user.uid), {
+        uid: user.uid,
+        name: name,
+        email: user.email || "—"
+      });
+    }
+
+    // Загрузка и отрисовка всех пользователей из Realtime Database
+    async function renderUsersTable() {
+      usersTableContainer.innerHTML = `<p style="text-align:center; color:#64748b; font-size:0.9rem;">Загрузка...</p>`;
+      try {
+        const snapshot = await get(ref(db, "users"));
+        if (!snapshot.exists()) {
+          usersTableContainer.innerHTML = `<p style="text-align:center; color:#64748b; font-size:0.9rem;">В базе пока нет пользователей.</p>`;
+          return;
+        }
+        const usersObj = snapshot.val();
+        const rows = Object.values(usersObj).map((u) => `
+          <tr>
+            <td>${escapeHtml(u.name || "—")}</td>
+            <td>${escapeHtml(u.email || "—")}</td>
+            <td>${escapeHtml(u.uid || "—")}</td>
+          </tr>
+        `).join("");
+
+        usersTableContainer.innerHTML = `
+          <div class="table-wrap">
+            <table class="users-table">
+              <thead>
+                <tr>
+                  <th>Имя</th>
+                  <th>Email</th>
+                  <th>UID</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        `;
+      } catch (err) {
+        usersTableContainer.innerHTML = `<p style="text-align:center; color:#dc2626; font-size:0.85rem;">Ошибка чтения БД: ${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    loadUsersBtn.addEventListener("click", renderUsersTable);
+
     onAuthStateChanged(auth, (user) => {
       if (user) {
-        const name = user.displayName || "Пользователь";
-        const photo = user.photoURL
-          ? `<img src="${user.photoURL}" alt="Avatar">`
-          : "";
+        const name = user.displayName || (user.email ? user.email.split("@")[0] : "Пользователь");
+        const photo = user.photoURL ? `<img src="${user.photoURL}" alt="Avatar">` : "";
         userInfoDiv.innerHTML = `
           ${photo}
           <h3>Вы вошли как: ${escapeHtml(name)}</h3>
@@ -389,23 +487,17 @@
         `;
         userInfoDiv.classList.add("show");
         authSection.classList.add("hidden");
-        logoutBtn.classList.add("show");
+        loggedActions.classList.add("show");
       } else {
         userInfoDiv.innerHTML = "";
         userInfoDiv.classList.remove("show");
         authSection.classList.remove("hidden");
-        logoutBtn.classList.remove("show");
+        loggedActions.classList.remove("show");
+        usersTableContainer.innerHTML = "";
         clearMessage();
       }
     });
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (ch) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[ch]));
-    }
-
-    // Вход по email
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       clearMessage();
@@ -418,7 +510,6 @@
       }
     });
 
-    // Регистрация по email
     registerForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       clearMessage();
@@ -433,11 +524,10 @@
 
       try {
         const cred = await createUserWithEmailAndPassword(auth, email, password);
-        // Необязательно: задать displayName из части email
-        if (cred.user && !cred.user.displayName) {
+        if (cred.user) {
           const name = email.split("@")[0];
           await updateProfile(cred.user, { displayName: name });
-          // Обновим UI вручную, т.к. onAuthStateChanged уже сработал
+          await saveUserToDb(cred.user);
           const nameEl = userInfoDiv.querySelector("h3");
           if (nameEl) nameEl.textContent = `Вы вошли как: ${name}`;
         }
@@ -446,11 +536,11 @@
       }
     });
 
-    // Соцвход
     googleBtn.addEventListener("click", async () => {
       clearMessage();
       try {
-        await signInWithPopup(auth, googleProvider);
+        const cred = await signInWithPopup(auth, googleProvider);
+        await saveUserToDb(cred.user);
       } catch (error) {
         showMessage(humanError(error));
       }
@@ -459,13 +549,13 @@
     githubBtn.addEventListener("click", async () => {
       clearMessage();
       try {
-        await signInWithPopup(auth, githubProvider);
+        const cred = await signInWithPopup(auth, githubProvider);
+        await saveUserToDb(cred.user);
       } catch (error) {
         showMessage(humanError(error));
       }
     });
 
-    // Выход
     logoutBtn.addEventListener("click", async () => {
       try {
         await signOut(auth);
