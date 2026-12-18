@@ -4,9 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Вход и Регистрация</title>
-  <script>
-    document.write('<scr' + 'ipt src="https://jsdelivr.net' + '@supabase/supabase-js@2"></scr' + 'ipt>');
-  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
     body { font-family: sans-serif; background: #f4f7f6; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 15px; }
@@ -54,64 +52,131 @@
 </div>
 
 <script>
-  const sb = supabase.createClient(
-    "https://" + "lzvafutsflrtrjgbudsf" + ".supabase.co",
-    "sb_publishable_jpbsrMKWzL7FR-FkeRzOjg_ElIDrHZj"
+  const { createClient } = window.supabase;
+
+  const sb = createClient(
+    "https://lzvafutsflrtrjgbudsf.supabase.co",
+    "YOUR_SUPABASE_PUBLISHABLE_KEY"
   );
 
-  const out = document.getElementById('output');
-  const setMsg = (text, isErr = false) => { out.textContent = text; out.className = isErr ? 'msg err' : 'msg'; };
+  const out = document.getElementById("output");
+
+  function setMsg(text, isErr = false) {
+    out.textContent = text;
+    out.className = isErr ? "msg err" : "msg";
+  }
 
   function renderUI(user) {
-    document.getElementById('auth-box').classList.toggle('hidden', !!user);
-    document.getElementById('user-box').classList.toggle('hidden', !user);
-    document.getElementById('status').textContent = user ? `Вы вошли как: ${user.email}` : 'Вы не авторизованы';
-    setMsg('');
+    document.getElementById("auth-box").classList.toggle("hidden", !!user);
+    document.getElementById("user-box").classList.toggle("hidden", !user);
+
+    document.getElementById("status").textContent = user
+      ? `Вы вошли как: ${user.email || user.id}`
+      : "Вы не авторизованы";
+
+    setMsg("");
   }
 
   async function loginOAuth(provider) {
     const { error } = await sb.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: window.location.origin + window.location.pathname }
+      options: {
+        redirectTo: window.location.href
+      }
     });
+
     if (error) setMsg(error.message, true);
   }
 
   async function signIn() {
-    const email = document.getElementById('email').value;
-    const password = document.getElementById('password').value;
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    error ? setMsg(error.message, true) : renderUI(data.user);
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    if (!email || !password) {
+      setMsg("Введите email и пароль.", true);
+      return;
+    }
+
+    const { data, error } = await sb.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) {
+      setMsg(error.message, true);
+      return;
+    }
+
+    renderUI(data.user);
   }
 
   async function signUp() {
-    const email = document.getElementById('email').value;
-    const password = document.getElementById('password').value;
-    const { data, error } = await sb.auth.signUp({ email, password });
-    if (error) return setMsg(error.message, true);
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
 
-    if (data.user) {
-      await sb.from('users').insert([{ id: data.user.id, name: email.split('@')[0], password }]);
+    if (!email || !password) {
+      setMsg("Введите email и пароль.", true);
+      return;
     }
-    data.session ? renderUI(data.user) : setMsg('Регистрация успешна! Проверьте почту.');
+
+    const { data, error } = await sb.auth.signUp({
+      email,
+      password
+    });
+
+    if (error) {
+      setMsg(error.message, true);
+      return;
+    }
+
+    if (data.session) {
+      renderUI(data.user);
+    } else {
+      setMsg("Регистрация успешна. Проверьте почту и подтвердите email.");
+    }
   }
 
   async function signOut() {
-    await sb.auth.signOut();
+    const { error } = await sb.auth.signOut();
+
+    if (error) {
+      setMsg(error.message, true);
+      return;
+    }
+
     renderUI(null);
   }
 
+  // Показывает только данные текущей Auth-сессии, а не список пользователей.
   async function loadUsers() {
-    setMsg('Загрузка...');
-    const { data, error } = await sb.from('users').select('*');
-    if (error) return setMsg(error.message, true);
-    if (!data.length) return setMsg('Таблица пуста');
+    const { data, error } = await sb.auth.getUser();
 
-    const rows = data.map(u => `<tr><td>${u.name ?? '—'}</td><td>${u.password ?? '—'}</td><td>${u.id}</td></tr>`).join('');
-    out.innerHTML = `<table><tr><th>Имя</th><th>Пароль</th><th>ID</th></tr>${rows}</table>`;
+    if (error) {
+      setMsg(error.message, true);
+      return;
+    }
+
+    const user = data.user;
+    if (!user) {
+      renderUI(null);
+      return;
+    }
+
+    setMsg(`Ваш email: ${user.email || "не указан"}; ID: ${user.id}`);
   }
 
-  sb.auth.getSession().then(({ data: { session } }) => renderUI(session?.user ?? null));
+  sb.auth.onAuthStateChange((_event, session) => {
+    renderUI(session?.user ?? null);
+  });
+
+  sb.auth.getSession().then(({ data, error }) => {
+    if (error) {
+      setMsg(error.message, true);
+      return;
+    }
+
+    renderUI(data.session?.user ?? null);
+  });
 </script>
 
 </body>
