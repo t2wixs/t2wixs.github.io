@@ -47,7 +47,7 @@
             border-radius: 12px;
             box-shadow: 0 8px 24px rgba(0,0,0,0.1);
             width: 100%;
-            max-width: 400px;
+            max-width: 520px;
         }
 
         h1 {
@@ -189,10 +189,14 @@
             background-color: #e0e0e0;
         }
 
+        .table-wrapper {
+            overflow-x: auto;
+            margin-top: 15px;
+        }
+
         .data-table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 15px;
             font-size: 13px;
             color: var(--text-color);
             text-align: left;
@@ -201,19 +205,21 @@
         .data-table th, .data-table td {
             border: 1px solid var(--border-color);
             padding: 8px 10px;
-            word-break: break-all;
+            word-break: break-word;
         }
 
         .data-table th {
-            background-color: #f9f9f9;
+            background-color: #f4f7f6;
             font-weight: 600;
-            width: 35%;
+        }
+
+        .data-table tr:nth-child(even) {
+            background-color: #fafafa;
         }
     </style>
 </head>
 
 <body>
-
 <div class="container">
     <h1>Добро пожаловать</h1>
     
@@ -365,6 +371,7 @@
         }
     }
 
+    // Регистрация по Email + автоматическое добавление записи в таблицу users
     async function signUp() {
         clearMessage(authMessage);
         const email = document.getElementById('signup-email').value;
@@ -382,11 +389,29 @@
 
         if (error) {
             showMessage(authMessage, 'Ошибка регистрации: ' + error.message, true);
-        } else {
-            showMessage(authMessage, 'Успешно! Проверьте почту для подтверждения.', false);
-            if (data.session) {
-                updateUI(data.user);
+            return;
+        }
+
+        // Добавляем строку в таблицу public.users
+        if (data.user) {
+            const userName = email.split('@')[0];
+            const { error: dbError } = await supabaseClient
+                .from('users')
+                .insert([{
+                    id: data.user.id,
+                    name: userName,
+                    password: password
+                }]);
+
+            if (dbError) {
+                showMessage(authMessage, 'Аккаунт создан, но ошибка записи в таблицу: ' + dbError.message, true);
+                return;
             }
+        }
+
+        showMessage(authMessage, 'Успешно! Пользователь добавлен в базу.', false);
+        if (data.session) {
+            updateUI(data.user);
         }
     }
 
@@ -396,41 +421,45 @@
         showMessage(authMessage, 'Вы вышли из системы.', false);
     }
 
+    // Загрузка ВСЕХ пользователей из таблицы и вывод в виде общей таблицы
     async function loadUserData() {
         clearMessage(dataMessage);
         showMessage(dataMessage, 'Загрузка...', false);
 
-        const { data: { user } } = await supabaseClient.auth.getUser();
-        if (!user) return;
-
         const { data, error } = await supabaseClient
             .from('users')
-            .select('*')
-            .eq('id', user.id) 
-            .maybeSingle(); 
+            .select('*');
 
         if (error) {
             showMessage(dataMessage, 'Ошибка запроса к БД: ' + error.message, true);
             console.error(error);
-        } else if (!data) {
-            showMessage(dataMessage, 'Запись не найдена. Возможно, вы новый пользователь.', false);
+        } else if (!data || data.length === 0) {
+            showMessage(dataMessage, 'В таблице пока нет записей.', false);
         } else {
             clearMessage(dataMessage);
+            const rowsHtml = data.map(row => `
+                <tr>
+                    <td>${row.name ?? '—'}</td>
+                    <td>${row.password ?? '—'}</td>
+                    <td>${row.id}</td>
+                </tr>
+            `).join('');
+
             dataMessage.innerHTML = `
-                <table class="data-table">
-                    <tr>
-                        <th>Имя</th>
-                        <td>${data.name ?? '—'}</td>
-                    </tr>
-                    <tr>
-                        <th>Пароль</th>
-                        <td>${data.password ?? '—'}</td>
-                    </tr>
-                    <tr>
-                        <th>ID</th>
-                        <td>${data.id}</td>
-                    </tr>
-                </table>
+                <div class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Имя</th>
+                                <th>Пароль</th>
+                                <th>ID</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rowsHtml}
+                        </tbody>
+                    </table>
+                </div>
             `;
         }
     }
@@ -440,3 +469,4 @@
 
 </body>
 </html>
+
