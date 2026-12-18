@@ -1,6 +1,6 @@
 {
-    "name": "t2wixs_github_io",
-    "short_name": "t2wixs_github_io",
+    "name": "navigator",
+    "short_name": "navigator",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
