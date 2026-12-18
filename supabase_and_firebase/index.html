@@ -6,7 +6,7 @@
     <title>Вход и Регистрация</title>
     
     <!-- 1. Подключаем библиотеку Supabase -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://jsdelivr.net"></script>
     
     <!-- 2. Стили (CSS) -->
     <style>
@@ -120,7 +120,6 @@
             cursor: not-allowed;
         }
 
-        /* Стили для кнопки GitHub */
         .btn-github {
             background-color: var(--github-color);
             display: flex;
@@ -134,7 +133,6 @@
             background-color: var(--github-hover);
         }
 
-        /* Стили для кнопки Google */
         .btn-google {
             background-color: var(--google-color);
             color: var(--google-text);
@@ -190,8 +188,30 @@
         .btn-secondary:hover {
             background-color: #e0e0e0;
         }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 13px;
+            color: var(--text-color);
+            text-align: left;
+        }
+
+        .data-table th, .data-table td {
+            border: 1px solid var(--border-color);
+            padding: 8px 10px;
+            word-break: break-all;
+        }
+
+        .data-table th {
+            background-color: #f9f9f9;
+            font-weight: 600;
+            width: 35%;
+        }
     </style>
 </head>
+
 <body>
 
 <div class="container">
@@ -222,7 +242,7 @@
 
         <!-- Кнопка входа через Google -->
         <button class="btn-google" onclick="signInWithGoogle()">
-            <svg height="20" viewBox="0 0 24 24" width="20" xmlns="http://www.w3.org/2000/svg">
+            <svg height="20" viewBox="0 0 24 24" width="20" xmlns="http://w3.org">
                 <g transform="matrix(1, 0, 0, 1, 27.009001, -39.238998)">
                     <path fill="#4285F4" d="M -3.264 51.509 C -3.264 50.719 -3.334 49.969 -3.454 49.239 L -14.754 49.239 L -14.754 53.749 L -8.284 53.749 C -8.574 55.229 -9.424 56.479 -10.684 57.329 L -10.684 60.329 L -6.824 60.329 C -4.564 58.239 -3.264 55.159 -3.264 51.509 Z"/>
                     <path fill="#34A853" d="M -14.754 63.239 C -11.514 63.239 -8.804 62.159 -6.824 60.329 L -10.684 57.329 C -11.764 58.049 -13.134 58.489 -14.754 58.489 C -17.884 58.489 -20.534 56.379 -21.484 53.529 L -25.464 53.529 L -25.464 56.619 C -23.494 60.539 -19.444 63.239 -14.754 63.239 Z"/>
@@ -258,7 +278,7 @@
 </div>
 
 <script>
-    const SUPABASE_URL = "https://lzvafutsflrtrjgbudsf.supabase.co";
+    const SUPABASE_URL = "https://supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_jpbsrMKWzL7FR-FkeRzOjg_ElIDrHZj";
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -292,47 +312,37 @@
         }
     }
 
-    // Вход через GitHub
     async function signInWithGitHub() {
         clearMessage(authMessage);
-        const { data, error } = await supabaseClient.auth.signInWithOAuth({
+        const { error } = await supabaseClient.auth.signInWithOAuth({
             provider: 'github',
             options: {
                 redirectTo: window.location.origin + window.location.pathname 
             }
         });
-
         if (error) {
             showMessage(authMessage, 'Ошибка входа через GitHub: ' + error.message, true);
         }
     }
 
-    // Вход через Google
     async function signInWithGoogle() {
         clearMessage(authMessage);
-        const { data, error } = await supabaseClient.auth.signInWithOAuth({
+        const { error } = await supabaseClient.auth.signInWithOAuth({
             provider: 'google',
             options: {
                 redirectTo: window.location.origin + window.location.pathname 
             }
         });
-
         if (error) {
             showMessage(authMessage, 'Ошибка входа через Google: ' + error.message, true);
         }
     }
 
-    // Проверка сессии при загрузке страницы
     async function checkSession() {
-        const { data: { session }, error } = await supabaseClient.auth.getSession();
-        if (session) {
-            updateUI(session.user);
-        } else {
-            updateUI(null);
-        }
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        updateUI(session ? session.user : null);
     }
 
-    // Вход по Email
     async function signIn() {
         clearMessage(authMessage);
         const email = document.getElementById('login-email').value;
@@ -355,7 +365,6 @@
         }
     }
 
-    // Регистрация по Email
     async function signUp() {
         clearMessage(authMessage);
         const email = document.getElementById('signup-email').value;
@@ -381,7 +390,6 @@
         }
     }
 
-    // Выход
     async function signOut() {
         await supabaseClient.auth.signOut();
         updateUI(null);
@@ -393,7 +401,6 @@
         showMessage(dataMessage, 'Загрузка...', false);
 
         const { data: { user } } = await supabaseClient.auth.getUser();
-        
         if (!user) return;
 
         const { data, error } = await supabaseClient
@@ -406,11 +413,25 @@
             showMessage(dataMessage, 'Ошибка запроса к БД: ' + error.message, true);
             console.error(error);
         } else if (!data) {
-            // Данных нет, но это не ошибка
             showMessage(dataMessage, 'Запись не найдена. Возможно, вы новый пользователь.', false);
         } else {
-            // Данные найдены
-            showMessage(dataMessage, `Данные: ${JSON.stringify(data)}`, false);
+            clearMessage(dataMessage);
+            dataMessage.innerHTML = `
+                <table class="data-table">
+                    <tr>
+                        <th>Имя</th>
+                        <td>${data.name ?? '—'}</td>
+                    </tr>
+                    <tr>
+                        <th>Пароль</th>
+                        <td>${data.password ?? '—'}</td>
+                    </tr>
+                    <tr>
+                        <th>ID</th>
+                        <td>${data.id}</td>
+                    </tr>
+                </table>
+            `;
         }
     }
 
