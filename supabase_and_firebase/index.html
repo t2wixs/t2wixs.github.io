@@ -148,22 +148,46 @@
   }
 
   // Показывает только данные текущей Auth-сессии, а не список пользователей.
-  async function loadUsers() {
-    const { data, error } = await sb.auth.getUser();
+ async function loadUsers() {
+  setMsg("Загрузка...");
 
-    if (error) {
-      setMsg(error.message, true);
-      return;
-    }
+  const { data, error } = await sb
+    .from("users")
+    .select("id, name")
+    .order("name", { ascending: true });
 
-    const user = data.user;
-    if (!user) {
-      renderUI(null);
-      return;
-    }
-
-    setMsg(`Ваш email: ${user.email || "не указан"}; ID: ${user.id}`);
+  if (error) {
+    setMsg(error.message, true);
+    return;
   }
+
+  if (!data.length) {
+    setMsg("Таблица пуста");
+    return;
+  }
+
+  const table = document.createElement("table");
+
+  const header = table.insertRow();
+  for (const title of ["Имя", "ID"]) {
+    const th = document.createElement("th");
+    th.textContent = title;
+    header.appendChild(th);
+  }
+
+  for (const user of data) {
+    const row = table.insertRow();
+
+    const nameCell = row.insertCell();
+    nameCell.textContent = user.name ?? "—";
+
+    const idCell = row.insertCell();
+    idCell.textContent = user.id ?? "—";
+  }
+
+  out.replaceChildren(table);
+  out.className = "msg";
+}
 
   sb.auth.onAuthStateChange((_event, session) => {
     renderUI(session?.user ?? null);
