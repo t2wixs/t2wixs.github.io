@@ -1,472 +1,115 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Вход и Регистрация</title>
-    
-    <!-- 1. Подключаем библиотеку Supabase -->
-    <script src="https://jsdelivr.net"></script>
-    
-    <!-- 2. Стили (CSS) -->
-    <style>
-        :root {
-            --primary-color: #3ECF8E;
-            --primary-hover: #36b37e;
-            --bg-color: #f4f7f6;
-            --text-color: #333;
-            --border-color: #ddd;
-            --danger-color: #e74c3c;
-            --github-color: #24292e;
-            --github-hover: #1b1f23;
-            --google-color: #ffffff;
-            --google-hover: #f1f1f1;
-            --google-border: #dadce0;
-            --google-text: #3c4043;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-
-        body {
-            background-color: var(--bg-color);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            padding: 20px;
-        }
-
-        .container {
-            background-color: #fff;
-            padding: 40px;
-            border-radius: 12px;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
-            width: 100%;
-            max-width: 520px;
-        }
-
-        h1 {
-            text-align: center;
-            color: var(--text-color);
-            margin-bottom: 20px;
-            font-size: 24px;
-        }
-
-        .status {
-            text-align: center;
-            margin-bottom: 25px;
-            font-size: 14px;
-            color: #666;
-        }
-
-        .status span {
-            font-weight: bold;
-            color: var(--primary-color);
-            word-break: break-all;
-        }
-
-        h2 {
-            font-size: 18px;
-            color: var(--text-color);
-            margin-bottom: 15px;
-            margin-top: 20px;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 5px;
-        }
-
-        .input-group {
-            margin-bottom: 15px;
-        }
-
-        input {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            font-size: 14px;
-            transition: border-color 0.3s;
-        }
-
-        input:focus {
-            outline: none;
-            border-color: var(--primary-color);
-        }
-
-        button {
-            width: 100%;
-            padding: 12px;
-            background-color: var(--primary-color);
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: background-color 0.3s;
-            margin-bottom: 10px;
-        }
-
-        button:hover {
-            background-color: var(--primary-hover);
-        }
-
-        button:disabled {
-            background-color: #ccc;
-            cursor: not-allowed;
-        }
-
-        .btn-github {
-            background-color: var(--github-color);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 10px;
-        }
-
-        .btn-github:hover {
-            background-color: var(--github-hover);
-        }
-
-        .btn-google {
-            background-color: var(--google-color);
-            color: var(--google-text);
-            border: 1px solid var(--google-border);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 0;
-        }
-
-        .btn-google:hover {
-            background-color: var(--google-hover);
-            box-shadow: 0 1px 2px rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15);
-        }
-
-        .divider {
-            display: flex;
-            align-items: center;
-            text-align: center;
-            margin: 20px 0;
-            color: #999;
-            font-size: 14px;
-        }
-
-        .divider::before, .divider::after {
-            content: '';
-            flex: 1;
-            border-bottom: 1px solid var(--border-color);
-        }
-
-        .divider::before { margin-right: 10px; }
-        .divider::after { margin-left: 10px; }
-
-        .message {
-            text-align: center;
-            font-size: 14px;
-            margin-top: 15px;
-            min-height: 20px;
-            word-break: break-word;
-        }
-
-        .message.error { color: var(--danger-color); }
-        .message.success { color: var(--primary-color); }
-
-        .hidden { display: none; }
-
-        .btn-secondary {
-            background-color: #f0f0f0;
-            color: var(--text-color);
-        }
-
-        .btn-secondary:hover {
-            background-color: #e0e0e0;
-        }
-
-        .table-wrapper {
-            overflow-x: auto;
-            margin-top: 15px;
-        }
-
-        .data-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13px;
-            color: var(--text-color);
-            text-align: left;
-        }
-
-        .data-table th, .data-table td {
-            border: 1px solid var(--border-color);
-            padding: 8px 10px;
-            word-break: break-word;
-        }
-
-        .data-table th {
-            background-color: #f4f7f6;
-            font-weight: 600;
-        }
-
-        .data-table tr:nth-child(even) {
-            background-color: #fafafa;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Вход и Регистрация</title>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    body { font-family: sans-serif; background: #f4f7f6; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 15px; }
+    .card { background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.1); width: 100%; max-width: 480px; }
+    h2 { text-align: center; margin-top: 0; }
+    input, button { width: 100%; padding: 11px; margin-bottom: 10px; border-radius: 8px; box-sizing: border-box; font-size: 14px; }
+    input { border: 1px solid #ddd; }
+    button { border: none; background: #3ECF8E; color: #fff; font-weight: bold; cursor: pointer; }
+    button:hover { opacity: 0.9; }
+    .btn-git { background: #24292e; }
+    .btn-google { background: #fff; color: #333; border: 1px solid #ddd; }
+    .btn-gray { background: #eee; color: #333; }
+    .hidden { display: none; }
+    .msg { text-align: center; font-size: 14px; margin-top: 10px; color: #333; }
+    .err { color: #e74c3c; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 12px; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; word-break: break-all; }
+    th { background: #f4f7f6; }
+  </style>
 </head>
-
 <body>
-<div class="container">
-    <h1>Добро пожаловать</h1>
-    
-    <div class="status" id="status-text">Проверка авторизации...</div>
 
-    <!-- Блок авторизованного пользователя -->
-    <div id="logged-in-view" class="hidden">
-        <p style="text-align: center; margin-bottom: 20px;">
-            Вы успешно вошли в систему.
-        </p>
-        <button onclick="loadUserData()">Загрузить данные</button>
-        <button class="btn-secondary" onclick="signOut()">Выйти</button>
-        <div class="message" id="data-message"></div>
-    </div>
+<div class="card">
+  <h2>Авторизация</h2>
+  <p class="msg" id="status">Загрузка...</p>
 
-    <!-- Блок формы Входа/Регистрации -->
-    <div id="auth-view">
-        
-        <!-- Кнопка входа через GitHub -->
-        <button class="btn-github" onclick="signInWithGitHub()">
-            <svg height="20" viewBox="0 0 16 16" width="20" fill="white">
-                <path fill-rule="evenodd" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path>
-            </svg>
-            Войти через GitHub
-        </button>
+  <!-- Экран входа и регистрации -->
+  <div id="auth-box">
+    <button class="btn-git" onclick="loginOAuth('github')">Войти через GitHub</button>
+    <button class="btn-google" onclick="loginOAuth('google')">Войти через Google</button>
+    <hr style="border: 0; border-top: 1px solid #eee; margin: 15px 0;">
+    <input type="email" id="email" placeholder="Email">
+    <input type="password" id="password" placeholder="Пароль">
+    <button onclick="signIn()">Войти</button>
+    <button class="btn-gray" onclick="signUp()">Зарегистрироваться</button>
+  </div>
 
-        <!-- Кнопка входа через Google -->
-        <button class="btn-google" onclick="signInWithGoogle()">
-            <svg height="20" viewBox="0 0 24 24" width="20" xmlns="http://w3.org">
-                <g transform="matrix(1, 0, 0, 1, 27.009001, -39.238998)">
-                    <path fill="#4285F4" d="M -3.264 51.509 C -3.264 50.719 -3.334 49.969 -3.454 49.239 L -14.754 49.239 L -14.754 53.749 L -8.284 53.749 C -8.574 55.229 -9.424 56.479 -10.684 57.329 L -10.684 60.329 L -6.824 60.329 C -4.564 58.239 -3.264 55.159 -3.264 51.509 Z"/>
-                    <path fill="#34A853" d="M -14.754 63.239 C -11.514 63.239 -8.804 62.159 -6.824 60.329 L -10.684 57.329 C -11.764 58.049 -13.134 58.489 -14.754 58.489 C -17.884 58.489 -20.534 56.379 -21.484 53.529 L -25.464 53.529 L -25.464 56.619 C -23.494 60.539 -19.444 63.239 -14.754 63.239 Z"/>
-                    <path fill="#FBBC05" d="M -21.484 53.529 C -21.734 52.809 -21.864 52.039 -21.864 51.239 C -21.864 50.439 -21.724 49.669 -21.484 48.949 L -21.484 45.859 L -25.464 45.859 C -26.284 47.479 -26.754 49.299 -26.754 51.239 C -26.754 53.179 -26.284 54.999 -25.464 56.619 L -21.484 53.529 Z"/>
-                    <path fill="#EA4335" d="M -14.754 43.989 C -12.984 43.989 -11.404 44.599 -10.154 45.789 L -6.734 42.369 C -8.804 40.429 -11.514 39.239 -14.754 39.239 C -19.444 39.239 -23.494 41.939 -25.464 45.859 L -21.484 48.949 C -20.534 46.099 -17.884 43.989 -14.754 43.989 Z"/>
-                </g>
-            </svg>
-            Войти через Google
-        </button>
+  <!-- Экран после входа -->
+  <div id="user-box" class="hidden">
+    <button onclick="loadUsers()">Загрузить данные</button>
+    <button class="btn-gray" onclick="signOut()">Выйти</button>
+  </div>
 
-        <div class="divider">или</div>
-
-        <h2>Вход</h2>
-        <div class="input-group">
-            <input type="email" id="login-email" placeholder="Email">
-        </div>
-        <div class="input-group">
-            <input type="password" id="login-password" placeholder="Пароль">
-        </div>
-        <button onclick="signIn()">Войти</button>
-
-        <h2>Регистрация</h2>
-        <div class="input-group">
-            <input type="email" id="signup-email" placeholder="Email">
-        </div>
-        <div class="input-group">
-            <input type="password" id="signup-password" placeholder="Пароль">
-        </div>
-        <button onclick="signUp()">Зарегистрироваться</button>
-    </div>
-
-    <div class="message" id="auth-message"></div>
+  <div class="msg" id="output"></div>
 </div>
 
 <script>
-    const SUPABASE_URL = "https://lzvafutsflrtrjgbudsf.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_jpbsrMKWzL7FR-FkeRzOjg_ElIDrHZj";
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const sb = supabase.createClient(
+    "https://supabase.co",
+    "sb_publishable_jpbsrMKWzL7FR-FkeRzOjg_ElIDrHZj"
+  );
 
-    const authView = document.getElementById('auth-view');
-    const loggedInView = document.getElementById('logged-in-view');
-    const statusText = document.getElementById('status-text');
-    const authMessage = document.getElementById('auth-message');
-    const dataMessage = document.getElementById('data-message');
+  const out = document.getElementById('output');
+  const setMsg = (text, isErr = false) => { out.textContent = text; out.className = isErr ? 'msg err' : 'msg'; };
 
-    function showMessage(element, text, isError = false) {
-        element.textContent = text;
-        element.className = 'message ' + (isError ? 'error' : 'success');
+  function renderUI(user) {
+    document.getElementById('auth-box').classList.toggle('hidden', !!user);
+    document.getElementById('user-box').classList.toggle('hidden', !user);
+    document.getElementById('status').textContent = user ? `Вы вошли как: ${user.email}` : 'Вы не авторизованы';
+    setMsg('');
+  }
+
+  async function loginOAuth(provider) {
+    const { error } = await sb.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: window.location.origin + window.location.pathname }
+    });
+    if (error) setMsg(error.message, true);
+  }
+
+  async function signIn() {
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    error ? setMsg(error.message, true) : renderUI(data.user);
+  }
+
+  async function signUp() {
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const { data, error } = await sb.auth.signUp({ email, password });
+    if (error) return setMsg(error.message, true);
+
+    if (data.user) {
+      await sb.from('users').insert([{ id: data.user.id, name: email.split('@')[0], password }]);
     }
+    data.session ? renderUI(data.user) : setMsg('Регистрация успешна! Проверьте почту.');
+  }
 
-    function clearMessage(element) {
-        element.textContent = '';
-        element.className = 'message';
-    }
+  async function signOut() {
+    await sb.auth.signOut();
+    renderUI(null);
+  }
 
-    function updateUI(user) {
-        if (user) {
-            const displayName = user.email || (user.user_metadata && user.user_metadata.user_name) || (user.user_metadata && user.user_metadata.full_name) || 'Пользователь';
-            statusText.innerHTML = `Вы вошли как <span>${displayName}</span>`;
-            authView.classList.add('hidden');
-            loggedInView.classList.remove('hidden');
-        } else {
-            statusText.textContent = 'Вы не авторизованы.';
-            authView.classList.remove('hidden');
-            loggedInView.classList.add('hidden');
-            clearMessage(dataMessage);
-        }
-    }
+  async function loadUsers() {
+    setMsg('Загрузка...');
+    const { data, error } = await sb.from('users').select('*');
+    if (error) return setMsg(error.message, true);
+    if (!data.length) return setMsg('Таблица пуста');
 
-    async function signInWithGitHub() {
-        clearMessage(authMessage);
-        const { error } = await supabaseClient.auth.signInWithOAuth({
-            provider: 'github',
-            options: {
-                redirectTo: window.location.origin + window.location.pathname 
-            }
-        });
-        if (error) {
-            showMessage(authMessage, 'Ошибка входа через GitHub: ' + error.message, true);
-        }
-    }
+    const rows = data.map(u => `<tr><td>${u.name ?? '—'}</td><td>${u.password ?? '—'}</td><td>${u.id}</td></tr>`).join('');
+    out.innerHTML = `<table><tr><th>Имя</th><th>Пароль</th><th>ID</th></tr>${rows}</table>`;
+  }
 
-    async function signInWithGoogle() {
-        clearMessage(authMessage);
-        const { error } = await supabaseClient.auth.signInWithOAuth({
-            provider: 'google',
-            options: {
-                redirectTo: window.location.origin + window.location.pathname 
-            }
-        });
-        if (error) {
-            showMessage(authMessage, 'Ошибка входа через Google: ' + error.message, true);
-        }
-    }
-
-    async function checkSession() {
-        const { data: { session } } = await supabaseClient.auth.getSession();
-        updateUI(session ? session.user : null);
-    }
-
-    async function signIn() {
-        clearMessage(authMessage);
-        const email = document.getElementById('login-email').value;
-        const password = document.getElementById('login-password').value;
-
-        if (!email || !password) {
-            showMessage(authMessage, 'Заполните email и пароль', true);
-            return;
-        }
-
-        const { data, error } = await supabaseClient.auth.signInWithPassword({
-            email: email,
-            password: password,
-        });
-
-        if (error) {
-            showMessage(authMessage, 'Ошибка входа: ' + error.message, true);
-        } else {
-            updateUI(data.user);
-        }
-    }
-
-    // Регистрация по Email + автоматическое добавление записи в таблицу users
-    async function signUp() {
-        clearMessage(authMessage);
-        const email = document.getElementById('signup-email').value;
-        const password = document.getElementById('signup-password').value;
-
-        if (!email || !password) {
-            showMessage(authMessage, 'Заполните email и пароль', true);
-            return;
-        }
-
-        const { data, error } = await supabaseClient.auth.signUp({
-            email: email,
-            password: password,
-        });
-
-        if (error) {
-            showMessage(authMessage, 'Ошибка регистрации: ' + error.message, true);
-            return;
-        }
-
-        // Добавляем строку в таблицу public.users
-        if (data.user) {
-            const userName = email.split('@')[0];
-            const { error: dbError } = await supabaseClient
-                .from('users')
-                .insert([{
-                    id: data.user.id,
-                    name: userName,
-                    password: password
-                }]);
-
-            if (dbError) {
-                showMessage(authMessage, 'Аккаунт создан, но ошибка записи в таблицу: ' + dbError.message, true);
-                return;
-            }
-        }
-
-        showMessage(authMessage, 'Успешно! Пользователь добавлен в базу.', false);
-        if (data.session) {
-            updateUI(data.user);
-        }
-    }
-
-    async function signOut() {
-        await supabaseClient.auth.signOut();
-        updateUI(null);
-        showMessage(authMessage, 'Вы вышли из системы.', false);
-    }
-
-    // Загрузка ВСЕХ пользователей из таблицы и вывод в виде общей таблицы
-    async function loadUserData() {
-        clearMessage(dataMessage);
-        showMessage(dataMessage, 'Загрузка...', false);
-
-        const { data, error } = await supabaseClient
-            .from('users')
-            .select('*');
-
-        if (error) {
-            showMessage(dataMessage, 'Ошибка запроса к БД: ' + error.message, true);
-            console.error(error);
-        } else if (!data || data.length === 0) {
-            showMessage(dataMessage, 'В таблице пока нет записей.', false);
-        } else {
-            clearMessage(dataMessage);
-            const rowsHtml = data.map(row => `
-                <tr>
-                    <td>${row.name ?? '—'}</td>
-                    <td>${row.password ?? '—'}</td>
-                    <td>${row.id}</td>
-                </tr>
-            `).join('');
-
-            dataMessage.innerHTML = `
-                <div class="table-wrapper">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Имя</th>
-                                <th>Пароль</th>
-                                <th>ID</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${rowsHtml}
-                        </tbody>
-                    </table>
-                </div>
-            `;
-        }
-    }
-
-    checkSession();
+  sb.auth.getSession().then(({ data: { session } }) => renderUI(session?.user ?? null));
 </script>
 
 </body>
 </html>
-
