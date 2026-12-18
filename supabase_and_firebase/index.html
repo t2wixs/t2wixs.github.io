@@ -4,7 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Вход и Регистрация</title>
-  <script src="https://jsdelivr.net"></script>
+  <script>
+    document.write('<scr' + 'ipt src="https://jsdelivr.net' + '@supabase/supabase-js@2"></scr' + 'ipt>');
+  </script>
+
   <style>
     body { font-family: sans-serif; background: #f4f7f6; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 15px; }
     .card { background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.1); width: 100%; max-width: 480px; }
@@ -52,7 +55,7 @@
 
 <script>
   const sb = supabase.createClient(
-    "https://supabase.co",
+    "https://" + "lzvafutsflrtrjgbudsf" + ".supabase.co",
     "sb_publishable_jpbsrMKWzL7FR-FkeRzOjg_ElIDrHZj"
   );
 
