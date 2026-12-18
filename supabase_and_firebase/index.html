@@ -147,42 +147,45 @@
     renderUI(null);
   }
 
-  // Показывает только данные текущей Auth-сессии, а не список пользователей.
- async function loadUsers() {
-  setMsg("Загрузка...");
+async function loadUsers() {
+  setMsg("Загрузка Auth-пользователей...");
 
-  const { data, error } = await sb
-    .from("users")
-    .select("id, name")
-    .order("name", { ascending: true });
+  const { data, error } = await sb.functions.invoke("list-auth-users", {
+    body: { page: 1, perPage: 50 }
+  });
 
   if (error) {
-    setMsg(error.message, true);
+    setMsg(`Не удалось загрузить пользователей: ${error.message}`, true);
     return;
   }
 
-  if (!data.length) {
-    setMsg("Таблица пуста");
+  const users = data?.users ?? [];
+
+  if (users.length === 0) {
+    setMsg("Пользователей на этой странице нет.");
     return;
   }
 
   const table = document.createElement("table");
-
   const header = table.insertRow();
-  for (const title of ["Имя", "ID"]) {
+
+  for (const title of ["Email", "ID", "Создан", "Последний вход"]) {
     const th = document.createElement("th");
     th.textContent = title;
     header.appendChild(th);
   }
 
-  for (const user of data) {
+  for (const user of users) {
     const row = table.insertRow();
 
-    const nameCell = row.insertCell();
-    nameCell.textContent = user.name ?? "—";
-
-    const idCell = row.insertCell();
-    idCell.textContent = user.id ?? "—";
+    row.insertCell().textContent = user.email ?? "—";
+    row.insertCell().textContent = user.id ?? "—";
+    row.insertCell().textContent = user.created_at
+      ? new Date(user.created_at).toLocaleString("ru-RU")
+      : "—";
+    row.insertCell().textContent = user.last_sign_in_at
+      ? new Date(user.last_sign_in_at).toLocaleString("ru-RU")
+      : "—";
   }
 
   out.replaceChildren(table);
