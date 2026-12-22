@@ -1,8 +1,24 @@
 import 'dart:js_interop';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:web/web.dart' as web;
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(
+    options: const FirebaseOptions(
+      apiKey: "AIzaSyC0PYDeNP9mfL8DB_AYvTOSZjVJzRCkPEs",
+      authDomain: "https://firebaseapp.com",
+      databaseURL: "https://firebaseio.com",
+      projectId: "rpm-s-1d227",
+      storageBucket: "rpm-s-1d227.firebasestorage.app",
+      messagingSenderId: "917641301693",
+      appId: "1:917641301693:web:3bca7232c629eebe2331d4",
+    ),
+  );
+
   runApp(const MyApp());
 }
 
@@ -25,9 +41,9 @@ class MyApp extends StatelessWidget {
 class FirstScreen extends StatelessWidget {
   const FirstScreen({super.key});
 
-  Future<void> _sendNotification(BuildContext context, String loginType) async {
+  Future<void> _sendNotification(BuildContext context, String userName) async {
     const title = 'Вход выполнен!';
-    final body = 'Вы успешно авторизовались через $loginType';
+    final body = 'Добро пожаловать, $userName';
 
     try {
       final permission = await web.Notification.requestPermission().toDart;
@@ -44,14 +60,41 @@ class FirstScreen extends StatelessWidget {
     }
   }
 
-  void _goToNextScreen(BuildContext context, String loginType) {
-    _sendNotification(context, loginType);
+  Future<void> _signInAndGo(BuildContext context, String loginType) async {
+    try {
+      UserCredential userCredential;
 
-    Navigator.pushNamed(
-      context,
-      '/second',
-      arguments: loginType,
-    );
+      if (loginType == "git") {
+        final githubProvider = GithubAuthProvider();
+        userCredential =
+            await FirebaseAuth.instance.signInWithPopup(githubProvider);
+      } else {
+        final googleProvider = GoogleAuthProvider();
+        userCredential =
+            await FirebaseAuth.instance.signInWithPopup(googleProvider);
+      }
+
+      final user = userCredential.user;
+      final userName = user?.displayName ?? user?.email ?? 'Пользователь';
+
+      if (context.mounted) {
+        await _sendNotification(context, userName);
+      }
+
+      if (context.mounted) {
+        Navigator.pushNamed(
+          context,
+          '/second',
+          arguments: loginType,
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Ошибка входа: $e')),
+        );
+      }
+    }
   }
 
   @override
@@ -96,7 +139,7 @@ class FirstScreen extends StatelessWidget {
                     borderRadius: BorderRadius.zero,
                   ),
                 ),
-                onPressed: () => _goToNextScreen(context, "git"),
+                onPressed: () => _signInAndGo(context, "git"),
                 child: const Text(
                   'Зайти с\nгит',
                   textAlign: TextAlign.center,
@@ -115,7 +158,7 @@ class FirstScreen extends StatelessWidget {
                     borderRadius: BorderRadius.zero,
                   ),
                 ),
-                onPressed: () => _goToNextScreen(context, "google"),
+                onPressed: () => _signInAndGo(context, "google"),
                 child: const Text(
                   'зайти через\nгугл',
                   textAlign: TextAlign.center,
@@ -167,41 +210,51 @@ class SecondScreen extends StatefulWidget {
 }
 
 class _SecondScreenState extends State<SecondScreen> {
-  late final Future<String> _loginFuture;
+  late final Future<String> _profileFuture;
 
   @override
   void initState() {
     super.initState();
-    _loginFuture = _fakeLoginProcess();
+    _profileFuture = _loadRealProfile();
   }
 
-  Future<String> _fakeLoginProcess() async {
-    await Future.delayed(const Duration(seconds: 3));
-    return 'Привет, Маша';
+  Future<String> _loadRealProfile() async {
+    final user = FirebaseAuth.instance.currentUser;
+    await user?.reload();
+    final updatedUser = FirebaseAuth.instance.currentUser;
+    final name = updatedUser?.displayName ?? updatedUser?.email ?? 'Гость';
+    return 'Привет, $name!';
   }
 
   @override
   Widget build(BuildContext context) {
     final String loginType =
         (ModalRoute.of(context)?.settings.arguments as String?) ?? 'git';
+    final user = FirebaseAuth.instance.currentUser;
 
-    final Widget imageWidget = loginType == "git"
-        ? Image.network(
-            'https://flaticon.com',
-            width: 100,
-            height: 100,
-          )
-        : Image.network(
-            'https://flaticon.com',
-            width: 100,
-            height: 100,
-          );
+    final String fallbackIcon = loginType == "git"
+        ? 'https://flaticon.com'
+        : 'https://flaticon.com';
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Второй экран")),
+      appBar: AppBar(
+        title: const Text("Второй экран"),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Выйти',
+            onPressed: () async {
+              await FirebaseAuth.instance.signOut();
+              if (context.mounted) {
+                Navigator.pop(context);
+              }
+            },
+          ),
+        ],
+      ),
       body: Center(
         child: FutureBuilder<String>(
-          future: _loginFuture,
+          future: _profileFuture,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Column(
@@ -228,11 +281,18 @@ class _SecondScreenState extends State<SecondScreen> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 40),
-                imageWidget,
+                const SizedBox(height: 30),
+                ClipOval(
+                  child: Image.network(
+                    user?.photoURL ?? fallbackIcon,
+                    width: 100,
+                    height: 100,
+                    fit: BoxFit.cover,
+                  ),
+                ),
                 const SizedBox(height: 20),
                 Text(
-                  'Вы вошли через: $loginType',
+                  'Вы вошли через: $loginType (${user?.email ?? ''})',
                   style: const TextStyle(fontSize: 16, color: Colors.grey),
                 ),
               ],
