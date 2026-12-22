@@ -1,4 +1,4 @@
-name: Flutter Build Web and APK
+name: Flutter Build Web
 on:
   push:
     branches: [ "main" ]
@@ -24,28 +24,16 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Create Project files
+      - name: Create Web files
         working-directory: ./navigator
         run: flutter create . --project-name navigator
 
-      - name: Add dependencies and configure Web & Android
+      - name: Add web package and splash screen
         working-directory: ./navigator
         run: |
-          flutter pub add flutter_local_notifications web
+          flutter pub add web
           flutter pub add flutter_web_plugins --sdk=flutter
-          
-          # Заставка вместо белого экрана для Web (пункт 3)
           sed -i 's|<body>|<body><div id="splash" style="display:flex;justify-content:center;align-items:center;height:100vh;"><img src="icons/Icon-192.png" width="100" height="100"></div>|' web/index.html
-          
-          # Разрешение на уведомления для Android 13+
-          sed -i 's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application|' android/app/src/main/AndroidManifest.xml
-          
-          # Поднимаем compileSdk до 37 (требование flutter_local_notifications)
-          sed -i 's|compileSdk = flutter.compileSdkVersion|compileSdk = 37|' android/app/build.gradle.kts
-          
-          # Включаем coreLibraryDesugaring для flutter_local_notifications на Android
-          sed -i 's|compileOptions {|compileOptions {\n        isCoreLibraryDesugaringEnabled = true|' android/app/build.gradle.kts
-          echo -e "\ndependencies {\n    coreLibraryDesugaring(\"com.android.tools:desugar_jdk_libs:2.1.4\")\n}" >> android/app/build.gradle.kts
 
       - name: Install dependencies
         working-directory: ./navigator
@@ -62,14 +50,3 @@ jobs:
           git add navigator/build/web -f 
           git commit -m "Auto-build: update navigator/build/web [skip ci]" || echo "No changes to commit"
           git push
-
-      - name: Build APK
-        working-directory: ./navigator
-        run: flutter build apk --release
-
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-apk
-          path: navigator/build/app/outputs/flutter-apk/app-release.apk
-          retention-days: 7
