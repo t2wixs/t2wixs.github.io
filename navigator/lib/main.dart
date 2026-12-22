@@ -1,6 +1,30 @@
+import 'dart:js_interop';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:web/web.dart' as web;
 
-void main() {
+final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
+    FlutterLocalNotificationsPlugin();
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Инициализация локальных уведомлений для Android (APK)
+  if (!kIsWeb) {
+    const AndroidInitializationSettings initializationSettingsAndroid =
+        AndroidInitializationSettings('@mipmap/ic_launcher');
+    const InitializationSettings initializationSettings =
+        InitializationSettings(android: initializationSettingsAndroid);
+    await flutterLocalNotificationsPlugin.initialize(initializationSettings);
+
+    // Запрос разрешения на Android 13+
+    await flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.requestNotificationsPermission();
+  }
+
   runApp(const MyApp());
 }
 
@@ -11,7 +35,12 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: const FirstScreen(),
+      // Именованные маршруты
+      initialRoute: '/',
+      routes: {
+        '/': (context) => const FirstScreen(),
+        '/second': (context) => const SecondScreen(),
+      },
     );
   }
 }
@@ -19,22 +48,65 @@ class MyApp extends StatelessWidget {
 class FirstScreen extends StatelessWidget {
   const FirstScreen({super.key});
 
+  // Универсальная отправка уведомлений (Web, Android APK и запасной вариант для iPhone Safari)
+  Future<void> _sendNotification(BuildContext context, String loginType) async {
+    const title = 'Вход выполнен!';
+    final body = 'Вы успешно авторизовались через $loginType';
+
+    if (kIsWeb) {
+      try {
+        final permission = await web.Notification.requestPermission().toDart;
+        if (permission.toDart == 'granted') {
+          web.Notification(title, web.NotificationOptions(body: body));
+          return;
+        }
+      } catch (_) {
+        // В обычной вкладке Safari на iOS браузерные пуши недоступны,
+        // если сайт не добавлен на экран «Домой»
+      }
+
+      // Запасной вариант: показываем плашку внутри приложения (выручит на iPhone)
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$title $body')),
+        );
+      }
+    } else {
+      // Нативное пуш-уведомление на Android (APK)
+      const AndroidNotificationDetails androidDetails =
+          AndroidNotificationDetails(
+        'auth_channel',
+        'Авторизация',
+        channelDescription: 'Уведомления о входе в приложение',
+        importance: Importance.max,
+        priority: Priority.high,
+      );
+      const NotificationDetails notificationDetails =
+          NotificationDetails(android: androidDetails);
+
+      await flutterLocalNotificationsPlugin.show(
+        0,
+        title,
+        body,
+        notificationDetails,
+      );
+    }
+  }
+
   void _goToNextScreen(BuildContext context, String loginType) {
-    Navigator.push(
+    _sendNotification(context, loginType);
+
+    Navigator.pushNamed(
       context,
-      MaterialPageRoute(
-        builder: (context) => SecondScreen(loginType: loginType),
-      ),
+      '/second',
+      arguments: loginType,
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // AppBar с кнопкой меню
       appBar: AppBar(backgroundColor: Colors.blue, title: const Text("t2wix")),
-
-      // Drawer
       drawer: Drawer(
         child: ListView(
           padding: EdgeInsets.zero,
@@ -59,13 +131,10 @@ class FirstScreen extends StatelessWidget {
           ],
         ),
       ),
-
-      // Тело экрана с кнопками в строчку
       body: Center(
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Кнопка 1
             SizedBox(
               width: 140,
               height: 60,
@@ -76,7 +145,6 @@ class FirstScreen extends StatelessWidget {
                     borderRadius: BorderRadius.zero,
                   ),
                 ),
-                // Передаем "git"
                 onPressed: () => _goToNextScreen(context, "git"),
                 child: const Text(
                   'Зайти с\nгит',
@@ -86,7 +154,6 @@ class FirstScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 20),
-            // Кнопка 2
             SizedBox(
               width: 140,
               height: 60,
@@ -97,7 +164,6 @@ class FirstScreen extends StatelessWidget {
                     borderRadius: BorderRadius.zero,
                   ),
                 ),
-                // Передаем "google"
                 onPressed: () => _goToNextScreen(context, "google"),
                 child: const Text(
                   'зайти через\nгугл',
@@ -109,8 +175,6 @@ class FirstScreen extends StatelessWidget {
           ],
         ),
       ),
-
-      // Нижнее меню
       bottomNavigationBar: BottomAppBar(
         color: Colors.purple,
         child: Row(
@@ -144,46 +208,86 @@ class FirstScreen extends StatelessWidget {
   }
 }
 
-class SecondScreen extends StatelessWidget {
-  final String loginType;
-  const SecondScreen({super.key, required this.loginType});
+class SecondScreen extends StatefulWidget {
+  const SecondScreen({super.key});
+
+  @override
+  State<SecondScreen> createState() => _SecondScreenState();
+}
+
+class _SecondScreenState extends State<SecondScreen> {
+  late final Future<String> _loginFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _loginFuture = _fakeLoginProcess();
+  }
+
+  // Фейковая задержка 3 секунды, возвращающая String
+  Future<String> _fakeLoginProcess() async {
+    await Future.delayed(const Duration(seconds: 3));
+    return 'Привет, Маша';
+  }
 
   @override
   Widget build(BuildContext context) {
-    Widget imageWidget;
+    final String loginType =
+        (ModalRoute.of(context)?.settings.arguments as String?) ?? 'git';
 
-    if (loginType == "git") {
-      imageWidget = Image.network(
-        'https://cdn-icons-png.flaticon.com/512/25/25231.png',
-        width: 100,
-        height: 100,
-      );
-    } else {
-      imageWidget = Image.network(
-        'https://cdn-icons-png.flaticon.com/512/300/300221.png',
-        width: 100,
-        height: 100,
-      );
-    }
+    final Widget imageWidget = loginType == "git"
+        ? Image.network(
+            'https://flaticon.com',
+            width: 100,
+            height: 100,
+          )
+        : Image.network(
+            'https://flaticon.com',
+            width: 100,
+            height: 100,
+          );
 
     return Scaffold(
       appBar: AppBar(title: const Text("Второй экран")),
       body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text(
-              'Привет, Маша',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 40),
-            imageWidget,
-            const SizedBox(height: 20),
-            Text(
-              'Вы вошли через: $loginType',
-              style: const TextStyle(fontSize: 16, color: Colors.grey),
-            ),
-          ],
+        child: FutureBuilder<String>(
+          future: _loginFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircularProgressIndicator(),
+                  SizedBox(height: 16),
+                  Text('Загрузка профиля...'),
+                ],
+              );
+            }
+
+            if (snapshot.hasError) {
+              return Text('Ошибка: ${snapshot.error}');
+            }
+
+            return Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  snapshot.data ?? '',
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 40),
+                imageWidget,
+                const SizedBox(height: 20),
+                Text(
+                  'Вы вошли через: $loginType',
+                  style: const TextStyle(fontSize: 16, color: Colors.grey),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
