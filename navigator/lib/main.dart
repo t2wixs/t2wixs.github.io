@@ -10,12 +10,12 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: const FirebaseOptions(
       apiKey: "AIzaSyC0PYDeNP9mfL8DB_AYvTOSZjVJzRCkPEs",
-      authDomain: "https://firebaseapp.com",
-      databaseURL: "https://firebaseio.com",
+      authDomain: "rpm-s-1d227.firebaseapp.com",
+      databaseURL: "https://rpm-s-1d227-default-rtdb.firebaseio.com",
       projectId: "rpm-s-1d227",
       storageBucket: "rpm-s-1d227.firebasestorage.app",
       messagingSenderId: "917641301693",
-      appId: "1:917641301693:web:3bca7232c629eebe2331d4",
+      appId: "1:917641301693:web:3bca7232c629eebe2331d4"
     ),
   );
 
