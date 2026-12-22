@@ -16,7 +16,9 @@ Future<void> main() async {
         AndroidInitializationSettings('@mipmap/ic_launcher');
     const InitializationSettings initializationSettings =
         InitializationSettings(android: initializationSettingsAndroid);
-    await flutterLocalNotificationsPlugin.initialize(initializationSettings);
+    await flutterLocalNotificationsPlugin.initialize(
+      settings: initializationSettings,
+    );
 
     // Запрос разрешения на Android 13+
     await flutterLocalNotificationsPlugin
@@ -35,7 +37,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      // Именованные маршруты
+      // Именованные маршруты (пункт 2)
       initialRoute: '/',
       routes: {
         '/': (context) => const FirstScreen(),
@@ -85,10 +87,10 @@ class FirstScreen extends StatelessWidget {
           NotificationDetails(android: androidDetails);
 
       await flutterLocalNotificationsPlugin.show(
-        0,
-        title,
-        body,
-        notificationDetails,
+        id: 0,
+        title: title,
+        body: body,
+        notificationDetails: notificationDetails,
       );
     }
   }
@@ -224,7 +226,7 @@ class _SecondScreenState extends State<SecondScreen> {
     _loginFuture = _fakeLoginProcess();
   }
 
-  // Фейковая задержка 3 секунды, возвращающая String
+  // Фейковая задержка 3 секунды, возвращающая String (пункт 1)
   Future<String> _fakeLoginProcess() async {
     await Future.delayed(const Duration(seconds: 3));
     return 'Привет, Маша';
