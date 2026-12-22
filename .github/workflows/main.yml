@@ -23,9 +23,24 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Create Web files
+      - name: Create Project files
         working-directory: ./navigator
         run: flutter create . --project-name navigator
+
+      - name: Add dependencies and configure Web & Android
+        working-directory: ./navigator
+        run: |
+          flutter pub add flutter_local_notifications web
+          
+          # Заставка вместо белого экрана для Web
+          sed -i 's|<body>|<body><div id="splash" style="display:flex;justify-content:center;align-items:center;height:100vh;"><img src="icons/Icon-192.png" width="100" height="100"></div>|' web/index.html
+          
+          # Разрешение на уведомления для Android 13+
+          sed -i 's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+          
+          # Включаем coreLibraryDesugaring для flutter_local_notifications на Android
+          sed -i 's|compileOptions {|compileOptions {\n        isCoreLibraryDesugaringEnabled = true|' android/app/build.gradle.kts
+          echo -e "\ndependencies {\n    coreLibraryDesugaring(\"com.android.tools:desugar_jdk_libs:2.1.4\")\n}" >> android/app/build.gradle.kts
 
       - name: Install dependencies
         working-directory: ./navigator
@@ -38,20 +53,18 @@ jobs:
       - name: Commit and Push build/web
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
           git add navigator/build/web -f 
           git commit -m "Auto-build: update navigator/build/web [skip ci]" || echo "No changes to commit"
           git push
 
+      - name: Build APK
+        working-directory: ./navigator
+        run: flutter build apk --release
 
-      # 6. Собираем APK (результат появится в build/app/outputs/flutter-apk/)
-      #- name: Build APK
-      #  run: flutter build apk --release
-
-      # 7. Сохраняем APK как артефакт
-      #- name: Upload APK Artifact
-      #  uses: actions/upload-artifact@v4
-      #  with:
-      #    name: android-apk
-      #    path: build/app/outputs/flutter-apk/app-release.apk
-      #    retention-days: 7
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: navigator/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 7
