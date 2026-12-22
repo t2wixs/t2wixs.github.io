@@ -37,7 +37,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      // Именованные маршруты (пункт 2)
+      // Именованные маршруты
       initialRoute: '/',
       routes: {
         '/': (context) => const FirstScreen(),
@@ -226,7 +226,7 @@ class _SecondScreenState extends State<SecondScreen> {
     _loginFuture = _fakeLoginProcess();
   }
 
-  // Фейковая задержка 3 секунды, возвращающая String (пункт 1)
+  // Фейковая задержка 3 секунды, возвращающая String
   Future<String> _fakeLoginProcess() async {
     await Future.delayed(const Duration(seconds: 3));
     return 'Привет, Маша';
